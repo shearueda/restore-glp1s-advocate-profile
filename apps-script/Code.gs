@@ -167,7 +167,7 @@ function json_(obj) {
 
 function nextSteps_(attend) {
   const steps = [];
-  if (attend === "Yes") steps.push("Our team will reach out about your travel and your hotel night on February 9.");
+  if (attend === "Yes") steps.push("Our team will reach out to you about Lobby Day on February 10.");
   else if (attend === "Maybe") steps.push("Our team will follow up with Lobby Day details. Travel and one hotel night are covered if you can make it.");
   else steps.push("You can still make a difference from home. We'll let you know about ways to help before and on February 10.");
   steps.push("Reach out to the people on your outreach list this week and invite them to make their own profile.");
