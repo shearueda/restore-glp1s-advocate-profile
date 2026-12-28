@@ -231,7 +231,7 @@ function buildProfileHtml_(p) {
   const attend = String(p.lobby_attend || "").trim();
   const lobbyYes = attend === "Yes" || attend === "Maybe";
   const acts = String(p.activities || "").split(";").map(s => s.trim()).filter(Boolean);
-  const statusText = { "Yes": "Yes, I'll be there", "Maybe": "Maybe", "Not this time": "Not this time" }[attend] || attend || "Not answered";
+  const statusText = { "Yes": "Interested in attending", "Maybe": "Maybe", "Not this time": "Not this time" }[attend] || attend || "Not answered";
   let lobby = lbl("Attending") + '<div style="font-size:10.5pt;font-weight:bold;margin:2pt 0 6pt">' + esc_(statusText) + "</div>";
   if (lobbyYes) {
     lobby += lbl("Interested in") + (acts.length
