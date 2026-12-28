@@ -69,6 +69,7 @@
   .chip[aria-pressed="true"]::before { background: var(--teal); border-color: var(--teal); box-shadow: inset 0 0 0 3px #fff; }
   .chip:hover { border-color: var(--teal); }
   .rel-chip::before { display: none; }
+  .or-line { font-size: 0.9rem; color: var(--muted); margin: 16px 0 10px; }
   .choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .choice {
     font: inherit; cursor: pointer; background: #fff; border: 1.5px solid var(--line);
@@ -224,7 +225,9 @@
     <h2>How has the Medi-Cal coverage cut affected you?</h2>
     <p class="lead">Tap all that apply. This can be about you or someone you love.</p>
     <div class="chips" data-group="cut"></div>
-    <div class="field" style="margin-top:18px">
+    <div class="or-line">Or, if this hasn't affected you or anyone you know:</div>
+    <div class="chips" data-group="supporter"></div>
+    <div class="field" id="cutMoreField" style="margin-top:18px">
       <label for="cut_more">Anything you'd like to add? <span class="optional">(optional)</span></label>
       <textarea id="cut_more" name="cut_more" placeholder="For example: I lost coverage in July and my A1C went back up."></textarea>
     </div>
@@ -232,12 +235,13 @@
 
   <!-- 3. What GLP-1s make possible -->
   <section class="step" data-step="3" data-name="Your story">
-    <h2>How does access to GLP-1s improve your life?</h2>
-    <p class="lead">Tap all that apply, for you or your loved one.</p>
+    <h2 id="s3Title">How does access to GLP-1s improve your life?</h2>
+    <p class="lead" id="s3Lead">Tap all that apply, for you or your loved one.</p>
     <div class="chips" data-group="improves"></div>
+    <div class="chips hidden" data-group="support"></div>
     <div class="field" style="margin-top:18px">
       <label for="improves_more">Anything you'd like to add? <span class="optional">(optional)</span></label>
-      <textarea id="improves_more" name="improves_more" placeholder="For example: I can keep up with my grandkids again."></textarea>
+      <textarea id="improves_more" name="improves_more" placeholder="For example: I can keep up with my grandkids again." data-affected="For example: I can keep up with my grandkids again." data-supporter="For example: My sister is a nurse and sees what happens when patients go without care."></textarea>
     </div>
   </section>
 
@@ -248,11 +252,19 @@
     <div class="card builder">
       <p><span class="fixed">My name is <span id="msgName">___</span> and I live in</span>
         <input type="text" id="city" name="city" placeholder="your city or town" autocomplete="address-level2">.</p>
-      <div class="field">
+      <div class="field supporter-only hidden">
+        <span class="fixed">I'm here for</span>
+        <textarea id="msg_for" name="msg_for" rows="2" placeholder="the people you're speaking up for">my neighbors on Medi-Cal who lost access to a treatment that was working.</textarea>
+      </div>
+      <div class="field supporter-only hidden">
+        <span class="fixed">Why it matters</span>
+        <textarea id="msg_why" name="msg_why" rows="2" placeholder="why you support restoring coverage"></textarea>
+      </div>
+      <div class="field affected-only">
         <span class="fixed">When Medi-Cal stopped covering GLP-1s,</span>
         <textarea id="msg_happened" name="msg_happened" rows="2" placeholder="what happened to you or your loved one"></textarea>
       </div>
-      <div class="field">
+      <div class="field affected-only">
         <span class="fixed">GLP-1s</span>
         <textarea id="msg_means" name="msg_means" rows="2" placeholder="what this treatment does for you"></textarea>
       </div>
@@ -368,6 +380,16 @@ const ACTIVITIES = [
   ["Group photo on the Capitol steps", "Stand with fellow advocates"],
   ["Advocate dinner or meetup", "Meet others in the campaign"]
 ];
+const SUPPORTER = "I haven't been affected, but I support the campaign";
+const SUPPORT = [
+  ["Obesity is a chronic disease that deserves treatment", "Obesity is a chronic disease, and it deserves treatment."],
+  ["Treating it now prevents costlier health problems later", "Treating obesity now prevents costlier health problems later."],
+  ["People on Medi-Cal deserve the same care as everyone else", "People on Medi-Cal deserve the same care as everyone else."],
+  ["Treatment decisions belong to patients and their doctors", "Treatment decisions belong to patients and their doctors."],
+  ["I care about the health of my community", "I care about the health of my community."]
+];
+const ASK_AFFECTED = "restore Medi-Cal coverage of GLP-1s so people like me can get the care we need.";
+const ASK_SUPPORTER = "restore Medi-Cal coverage of GLP-1s.";
 const RELATIONSHIPS = ["Family", "Friend", "Doctor or care team", "Faith community", "Coworker", "Neighbor", "Group or organization"];
 const WHY = ["Takes or needs a GLP-1", "Is on Medi-Cal", "Cares about my health", "Works in health care", "Leads a group or community", "Other"];
 const HOW = ["Call", "Text", "In person", "Email", "Social media"];
@@ -379,7 +401,7 @@ const backBtn = document.getElementById("backBtn");
 const errorMsg = document.getElementById("errorMsg");
 let current = 0;
 
-const state = { cut: [], improves: [], attend: "", activities: [], contacts: [], edited: {} };
+const state = { cut: [], improves: [], support: [], supporter: false, attend: "", activities: [], contacts: [], edited: {} };
 
 const $ = id => document.getElementById(id);
 const val = id => ($(id).value || "").trim();
@@ -404,6 +426,36 @@ function toggle(arr, v) { const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1)
 
 buildChips("cut", CUT, "cut");
 buildChips("improves", IMPROVES, "improves");
+buildChips("support", SUPPORT, "support");
+document.querySelectorAll('[data-group="cut"] .chip').forEach(b => b.addEventListener("click", () => {
+  if (state.cut.length && state.supporter) { state.supporter = false; syncMode(); }
+}));
+(function () {
+  const box = document.querySelector('[data-group="supporter"]');
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.id = "supporterChip"; b.textContent = SUPPORTER; b.setAttribute("aria-pressed", "false");
+  b.addEventListener("click", () => {
+    state.supporter = !state.supporter;
+    if (state.supporter) state.cut = [];
+    syncMode(); onChange();
+  });
+  box.appendChild(b);
+})();
+// Shows the supporter or affected version of steps 2-4.
+function syncMode() {
+  const sup = state.supporter;
+  document.querySelectorAll('[data-group="cut"] .chip').forEach(b => b.setAttribute("aria-pressed", state.cut.includes(b.dataset.value)));
+  $("supporterChip").setAttribute("aria-pressed", sup);
+  $("cutMoreField").classList.toggle("hidden", sup);
+  $("s3Title").textContent = sup ? "Why do you support restoring coverage?" : "How does access to GLP-1s improve your life?";
+  $("s3Lead").textContent = sup ? "Tap all that apply." : "Tap all that apply, for you or your loved one.";
+  document.querySelector('[data-group="improves"]').classList.toggle("hidden", sup);
+  document.querySelector('[data-group="support"]').classList.toggle("hidden", !sup);
+  $("improves_more").placeholder = sup ? $("improves_more").dataset.supporter : $("improves_more").dataset.affected;
+  document.querySelectorAll(".supporter-only").forEach(x => x.classList.toggle("hidden", !sup));
+  document.querySelectorAll(".affected-only").forEach(x => x.classList.toggle("hidden", sup));
+  if (!state.edited.msg_ask) $("msg_ask").value = sup ? ASK_SUPPORTER : ASK_AFFECTED;
+}
 
 const actBox = document.querySelector('[data-group="activities"]');
 ACTIVITIES.forEach(([label, desc]) => {
@@ -480,8 +532,9 @@ function suggestMessage() {
   // Fill blanks from the tapped answers until the person edits them.
   if (!state.edited.msg_happened) $("msg_happened").value = phrase(CUT, state.cut, 2);
   if (!state.edited.msg_means) $("msg_means").value = phrase(IMPROVES, state.improves, 2);
+  if (!state.edited.msg_why) $("msg_why").value = SUPPORT.filter(([l]) => state.support.includes(l)).map(([, s]) => s).slice(0, 2).join(" ");
 }
-["msg_happened", "msg_means", "msg_ask"].forEach(id => {
+["msg_happened", "msg_means", "msg_ask", "msg_for", "msg_why"].forEach(id => {
   $(id).addEventListener("input", () => { state.edited[id] = true; });
 });
 function sentence(s) {
@@ -501,8 +554,13 @@ function fullMessage() {
   const city = val("city");
   const parts = [];
   if (first) parts.push("My name is " + first + (city ? " and I live in " + city : "") + ".");
-  const h = val("msg_happened"); if (h) parts.push(sentence("When Medi-Cal stopped covering GLP-1s, " + lower1(h)));
-  const m = val("msg_means"); if (m) parts.push(sentence("GLP-1s " + lower1(m)));
+  if (state.supporter) {
+    const f = val("msg_for"); if (f) parts.push(sentence("I'm here for " + lower1(f)));
+    const w = val("msg_why"); if (w) parts.push(sentence(w));
+  } else {
+    const h = val("msg_happened"); if (h) parts.push(sentence("When Medi-Cal stopped covering GLP-1s, " + lower1(h)));
+    const m = val("msg_means"); if (m) parts.push(sentence("GLP-1s " + lower1(m)));
+  }
   const a = val("msg_ask"); if (a) parts.push(sentence("I'm asking you to " + lower1(a)));
   return parts.join(" ");
 }
@@ -534,8 +592,10 @@ function renderReview() {
   $("review").innerHTML =
     '<div class="profile">' +
       '<div class="profile-top"><div class="brand">Restore GLP-1s &middot; Advocate Profile</div><div class="pname">' + esc(name) + '</div><div class="sub">Lobby Day &middot; February 10, 2027 &middot; Sacramento</div></div>' +
-      '<div class="psec"><h3>How the cut affected me <button type="button" class="edit" data-go="2">Edit</button></h3>' + list(state.cut, val("cut_more")) + "</div>" +
-      '<div class="psec"><h3>How GLP-1s improve my life <button type="button" class="edit" data-go="3">Edit</button></h3>' + list(state.improves, val("improves_more")) + "</div>" +
+      (state.supporter
+        ? '<div class="psec"><h3>Why I support the campaign <button type="button" class="edit" data-go="3">Edit</button></h3>' + list(state.support, val("improves_more")) + "</div>"
+        : '<div class="psec"><h3>How the cut affected me <button type="button" class="edit" data-go="2">Edit</button></h3>' + list(state.cut, val("cut_more")) + "</div>" +
+          '<div class="psec"><h3>How GLP-1s improve my life <button type="button" class="edit" data-go="3">Edit</button></h3>' + list(state.improves, val("improves_more")) + "</div>") +
       '<div class="psec"><h3>My 30-second message <button type="button" class="edit" data-go="4">Edit</button></h3><div class="preview-quote" style="font-size:0.98rem">' + esc(fullMessage()) + "</div></div>" +
       '<div class="psec"><h3>Lobby Day <button type="button" class="edit" data-go="5">Edit</button></h3>' + lobby + "</div>" +
       '<div class="psec"><h3>Outreach plan <button type="button" class="edit" data-go="6">Edit</button></h3>' +
@@ -566,9 +626,14 @@ function validate(step) {
     if (val("phone").replace(/\D/g, "").length < 10) return fail("Please enter a 10-digit phone number.", $("phone"));
     if (!/^\d{5}(-\d{4})?$/.test(val("zip"))) return fail("Please enter a 5-digit zip code.", $("zip"));
   }
-  if (step === 2 && !state.cut.length && !val("cut_more")) return fail("Tap at least one answer, or tell us in your own words.");
-  if (step === 3 && !state.improves.length && !val("improves_more")) return fail("Tap at least one answer, or tell us in your own words.");
-  if (step === 4) {
+  if (step === 2 && !state.supporter && !state.cut.length && !val("cut_more")) return fail("Tap at least one answer, or tell us in your own words.");
+  if (step === 3 && !(state.supporter ? state.support.length : state.improves.length) && !val("improves_more")) return fail("Tap at least one answer, or tell us in your own words.");
+  if (step === 4 && state.supporter) {
+    if (!val("msg_for")) return fail("Finish the sentence about who you're speaking up for.", $("msg_for"));
+    if (!val("msg_why")) return fail("Add a sentence about why it matters to you.", $("msg_why"));
+    if (!val("msg_ask")) return fail("Finish the sentence about what you're asking for.", $("msg_ask"));
+  }
+  if (step === 4 && !state.supporter) {
     if (!val("msg_happened")) return fail("Finish the sentence about what happened when coverage stopped.", $("msg_happened"));
     if (!val("msg_means")) return fail("Finish the sentence about what GLP-1s do for you.", $("msg_means"));
     if (!val("msg_ask")) return fail("Finish the sentence about what you're asking for.", $("msg_ask"));
@@ -619,7 +684,7 @@ form.addEventListener("input", e => {
 function onChange() { errorMsg.textContent = ""; saveDraft(); }
 
 // ---------- Draft ----------
-const FIELDS = ["first_name", "last_name", "email", "phone", "zip", "cut_more", "improves_more", "city", "msg_happened", "msg_means", "msg_ask", "looking_forward", "attendance_needs"];
+const FIELDS = ["first_name", "last_name", "email", "phone", "zip", "cut_more", "improves_more", "city", "msg_happened", "msg_means", "msg_ask", "msg_for", "msg_why", "looking_forward", "attendance_needs"];
 function saveDraft() {
   if (current === 8) return;
   try {
@@ -634,10 +699,13 @@ function loadDraft() {
   if (!d) return;
   FIELDS.forEach(f => { if (d.fields && d.fields[f] != null) $(f).value = d.fields[f]; });
   Object.assign(state, d.state || {});
-  ["cut", "improves", "activities", "contacts"].forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
+  ["cut", "improves", "support", "activities", "contacts"].forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
   state.edited = state.edited || {};
   document.querySelectorAll('[data-group="cut"] .chip').forEach(b => b.setAttribute("aria-pressed", state.cut.includes(b.dataset.value)));
   document.querySelectorAll('[data-group="improves"] .chip').forEach(b => b.setAttribute("aria-pressed", state.improves.includes(b.dataset.value)));
+  document.querySelectorAll('[data-group="support"] .chip').forEach(b => b.setAttribute("aria-pressed", state.support.includes(b.dataset.value)));
+  state.supporter = !!state.supporter;
+  syncMode();
   document.querySelectorAll('[data-group="activities"] .act').forEach(b => b.setAttribute("aria-pressed", state.activities.includes(b.dataset.value)));
   syncAttend();
   renderContacts();
@@ -660,10 +728,13 @@ async function submit() {
   add("phone", val("phone"));
   add("zip", val("zip"));
   add("city", val("city"));
-  add("cut_picked", state.cut.join("; "));
-  add("cut_more", val("cut_more"));
-  add("improves_picked", state.improves.join("; "));
-  add("improves_more", val("improves_more"));
+  add("advocate_type", state.supporter ? "Supporter" : "Affected");
+  add("cut_picked", state.supporter ? "" : state.cut.join("; "));
+  add("cut_more", state.supporter ? "" : val("cut_more"));
+  add("improves_picked", state.supporter ? "" : state.improves.join("; "));
+  add("improves_more", state.supporter ? "" : val("improves_more"));
+  add("support_picked", state.supporter ? state.support.join("; ") : "");
+  add("support_more", state.supporter ? val("improves_more") : "");
   add("message", fullMessage());
   add("lobby_attend", state.attend);
   add("activities", lobby ? state.activities.join("; ") : "");

@@ -25,10 +25,13 @@ const COLUMNS = [
   ["phone", "Phone"],
   ["zip", "Zip code"],
   ["city", "City"],
+  ["advocate_type", "Advocate type"],
   ["cut_picked", "Cut: What happened"],
   ["cut_more", "Cut: In my words"],
   ["improves_picked", "GLP-1s: What changed"],
   ["improves_more", "GLP-1s: In my words"],
+  ["support_picked", "Support: Why"],
+  ["support_more", "Support: In my words"],
   ["message", "30-second message"],
   ["lobby_attend", "Lobby Day: Can attend"],
   ["activities", "Lobby Day: Activities"],
@@ -252,6 +255,7 @@ function buildProfileHtml_(p) {
   const box = (title, inner) => '<td style="width:50%;vertical-align:top;padding:9pt 10pt;border:1px solid ' + LINE + '">' +
     '<div style="font-size:8.5pt;font-weight:bold;color:' + NAVY + ';margin-bottom:3pt">' + title + "</div>" + inner + "</td>";
 
+  const supporter = String(p.advocate_type || "") === "Supporter";
   const steps = nextSteps_(attend);
   const place = [p.city, p.zip].map(s => String(s || "").trim()).filter(Boolean).join(" ");
 
@@ -269,9 +273,13 @@ function buildProfileHtml_(p) {
     contact("Name", p.name) + contact("Phone", p.phone) + contact("Email", p.email) + contact("Location", place) +
     "</tr></table>" +
     // Story
-    h2("My Story") +
-    "<table><tr>" + box("How the coverage cut affected me or my loved one", bullets(p.cut_picked, p.cut_more)) +
-    box("How access to GLP-1s improves my life", bullets(p.improves_picked, p.improves_more)) + "</tr></table>" +
+    h2(supporter ? "Why I'm Speaking Up" : "My Story") +
+    (supporter
+      ? '<table><tr><td style="vertical-align:top;padding:9pt 10pt;border:1px solid ' + LINE + '">' +
+        '<div style="font-size:8.5pt;font-weight:bold;color:' + NAVY + ';margin-bottom:3pt">Why I support restoring coverage</div>' +
+        bullets(p.support_picked, p.support_more) + "</td></tr></table>"
+      : "<table><tr>" + box("How the coverage cut affected me or my loved one", bullets(p.cut_picked, p.cut_more)) +
+        box("How access to GLP-1s improves my life", bullets(p.improves_picked, p.improves_more)) + "</tr></table>") +
     // Message
     '<table style="margin-top:9pt"><tr><td style="' + KEEP + "background:" + CREAM + ';padding:10pt 14pt">' +
     '<div style="font-size:8.5pt;font-weight:bold;color:' + NAVY + '"><span style="font-family:Georgia,serif;font-size:18pt;color:' + AMBER +
