@@ -294,7 +294,7 @@
   <!-- 6. Outreach -->
   <section class="step" data-step="6" data-name="Outreach">
     <h2>Who could you bring into the campaign?</h2>
-    <p class="lead">Name at least one person or group you'll invite to support the campaign or join us in Sacramento. Tap who they are to add them.</p>
+    <p class="lead">Think of the people and groups you could invite to support the campaign or join us in Sacramento. Tap who they are to add them.</p>
     <div class="chips" data-group="relationship"></div>
     <div id="contacts"></div>
   </section>
@@ -539,7 +539,7 @@ function renderReview() {
       '<div class="psec"><h3>My 30-second message <button type="button" class="edit" data-go="4">Edit</button></h3><div class="preview-quote" style="font-size:0.98rem">' + esc(fullMessage()) + "</div></div>" +
       '<div class="psec"><h3>Lobby Day <button type="button" class="edit" data-go="5">Edit</button></h3>' + lobby + "</div>" +
       '<div class="psec"><h3>Outreach plan <button type="button" class="edit" data-go="6">Edit</button></h3>' +
-        '<table class="ptable"><tr><th>Who</th><th>Why they\'d care</th><th>How I\'ll reach them</th></tr>' + rows + "</table></div>" +
+        (rows ? '<table class="ptable"><tr><th>Who</th><th>Why they\'d care</th><th>How I\'ll reach them</th></tr>' + rows + "</table>" : '<p class="muted" style="margin:0">No one added yet.</p>') + "</div>" +
       '<div class="psec"><h3>Contact <button type="button" class="edit" data-go="1">Edit</button></h3><p class="muted" style="margin:0">' +
         esc(val("email")) + " &middot; " + esc(val("phone")) + " &middot; " + esc(val("zip")) + "</p></div>" +
     "</div>";
@@ -575,7 +575,6 @@ function validate(step) {
   }
   if (step === 5 && !state.attend) return fail("Choose Yes, Maybe, or Not this time.");
   if (step === 6) {
-    if (!state.contacts.length) return fail("Tap who they are above to add at least one person or group.");
     const blank = [...document.querySelectorAll("#contacts .c-name")].find(x => !x.value.trim());
     if (blank) return fail("Add a name for each person or group, or remove the empty one.", blank);
   }
